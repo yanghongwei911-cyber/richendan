@@ -140,6 +140,27 @@ dialog{width:100vw;max-width:100vw;max-height:94dvh;margin:auto 0 0;border-radiu
  #toast{bottom:calc(var(--dock,168px) + 10px)}
 }
 @media(max-width:385px){.logo{display:none}.tool{padding:7px}}
+#monthPicker{width:min(94vw,398px);padding:19px}
+#monthPicker .muted{margin:5px 0 13px}
+#monthGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+#monthGrid button{padding:9px 0;background:#f3f7f5;color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}
+#monthGrid button:is(:hover,:focus-visible,[aria-pressed=true]){color:white;background:var(--brand)}
+#monthPicker .tip{font-size:12px;color:var(--light);margin-top:14px}
+.monthPlans{border-top:1px solid var(--line);margin-top:5px}
+.monthPlans summary{display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--brand);font-size:13px;font-weight:500;padding:10px 0 3px;list-style:none}
+.monthPlans summary::-webkit-details-marker{display:none}
+.monthPlans summary .muted{margin-left:auto;font-size:12px}
+.monthPlans[open] .chev svg{transform:rotate(90deg)}
+.monthPlans .rows{margin-top:7px}
+.monthPlans .task{padding-left:4px}
+.monthTag{color:var(--brand);font-weight:500}
+#monthInfo{color:var(--brand);background:#f2f8f5;border-radius:9px;padding:8px 10px}
+@media(max-width:720px){
+ #targets{grid-template-columns:repeat(12,minmax(0,1fr))}
+ #targets button{grid-column:span 3}
+ #targets button:nth-child(n+5){grid-column:span 4}
+ #monthPicker{margin:auto;width:min(94vw,398px);border-radius:19px;padding:16px}
+}
 </style>
 </head>
 <body>
@@ -158,6 +179,7 @@ dialog{width:100vw;max-width:100vw;max-height:94dvh;margin:auto 0 0;border-radiu
 <button type="button" data-kind="wait"><span data-icon="wait"></span>等反馈</button>
 <button type="button" data-kind="later"><span data-icon="later"></span>有空再做</button>
 <button type="button" data-kind="routine" title="从今天起每天重复"><span data-icon="repeat"></span>固定工作</button>
+<button type="button" data-kind="monthly" aria-haspopup="dialog"><span data-icon="monthly"></span><span id="monthText">每月固定</span></button>
 <button type="button" data-kind="future"><span data-icon="calendar"></span>指定日期</button>
 
 </div></div>
@@ -171,6 +193,12 @@ dialog{width:100vw;max-width:100vw;max-height:94dvh;margin:auto 0 0;border-radiu
 <div id="board" class="board"></div>
 </main>
 <aside id="menu" class="surface" hidden></aside>
+<dialog id="monthPicker" aria-labelledby="monthTitle">
+ <div class="sectionHead"><h2 id="monthTitle">每月几号做？</h2><button type="button" id="closeMonth" class="small" aria-label="取消选择" data-icon="close"></button></div>
+ <p class="muted" id="monthHint"></p>
+ <div id="monthGrid"></div>
+ <p class="tip">当月已过就从下个月开始。遇到没有这一天的月份，安排在当月最后一天。</p>
+</dialog>
 <dialog id="detail"><form id="editor"></form></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
@@ -186,6 +214,7 @@ const paths = {
  logo:'M5 5h9M5 5v14h14v-6M9 11l4 4L22 5',
  sun:'M12 2v2m10 8h-2m-8 10v-2M2 12h2M5 5l1.5 1.5M19 19l-1.5-1.5M19 5l-1.5 1.5M5 19l1.5-1.5M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0',
  inbox:'M3 13l3-9h12l3 9v7H3zM3 13h5l2 3h4l2-3h5',
+ monthly:'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2M8 3v4m8-4v4M3 10h18M9 15l2 2 4-4',
  repeat:'M16 2l4 4-4 4m4-4H8a5 5 0 0 0-5 5m5 11-4-4 4-4m-4 4h12a5 5 0 0 0 5-5',
  wait:'M21 11a9 8 0 0 1-9 8l-3-.4L3 21l1.5-5.5A9 8 0 1 1 21 11M8 11h.1m3.9 0h.1m3.9 0h.1',
  later:'M4 9h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h2a3 3 0 0 1 0 6h-2M8 3v2m5-2v2',
@@ -403,10 +432,33 @@ const groups={
 const openGroups=new Set(['overdue','today','routine','inbox','wait']);
 let models=new Map(),dragId='',kind='inbox',edit=null,editKind='',pendingOrder=null;
 const frequency={daily:'每天',workday:'周一至周五',weekly:'每周',monthly:'每月'};
+const monthDays=Array.from({length:31},(_,i)=>i+1);
+const ruleDay=r=>monthDays.includes(r.monthDay)?r.monthDay:day(r.start).getDate();
+function inMonth(date,n,offset=0){
+ const d=day(date);
+ d.setDate(1);d.setMonth(d.getMonth()+offset+1);d.setDate(0);
+ d.setDate(Math.min(n,d.getDate()));
+ return iso(d);
+}
+function firstMonthly(n,from){
+ const due=inMonth(from,n);
+ return due>=from?due:inMonth(from,n,1);
+}
+function nextMonthly(r,after=today){
+ const due=inMonth(after,ruleDay(r));
+ const next=due>after?due:inMonth(after,ruleDay(r),1);
+ return next<r.start?firstMonthly(ruleDay(r),r.start):next;
+}
+// Monthly tasks stay actionable after a missed day, until the next cycle.
+function monthlyDue(r){
+ const n=ruleDay(r),thisMonth=inMonth(today,n);
+ const due=thisMonth<=today?thisMonth:inMonth(today,n,-1);
+ return due>=r.start?due:'';
+}
 function ruleLabel(r){
  const d=day(r.start);
  if(r.freq==='weekly')return '每周'+'日一二三四五六'[d.getDay()];
- if(r.freq==='monthly')return '每月'+d.getDate()+'日';
+ if(r.freq==='monthly')return '每月'+ruleDay(r)+'号';
  return frequency[r.freq];
 }
 function applies(r,s){
@@ -414,14 +466,14 @@ function applies(r,s){
  const d=day(s),start=day(r.start);
  if(r.freq==='workday')return d.getDay()>0&&d.getDay()<6;
  if(r.freq==='weekly')return start.getDay()===d.getDay();
- if(r.freq==='monthly')return d.getDate()===Math.min(start.getDate(),new Date(d.getFullYear(),d.getMonth()+1,0).getDate());
+ if(r.freq==='monthly')return s===inMonth(s,ruleDay(r));
  return true;
 }
 function task(content,k='inbox',when=''){
  return {id:uid(),content,kind:k,when,createDate:today,createTime:now(),done:false,remark:'',steps:[]};
 }
-function occurrence(r){
- return {...task(r.content,'routine',today),id:'repeat:'+r.id+':'+today,ruleId:r.id,
+function occurrence(r,when=today){
+ return {...task(r.content,'routine',when),id:'repeat:'+r.id+':'+when,ruleId:r.id,
   remark:r.remark,rank:r.rank,steps:(r.steps||[]).map(s=>({...s,done:false}))};
 }
 function category(x){
@@ -439,15 +491,24 @@ function collect(){
   const model={key,x,source,group};
   models.set(key,model);bins[group].push(model);
  }
+ const byId=new Map(data.todo.map(t=>[t.id,t]));
+ const monthlyIds=new Set(data.routines.filter(r=>r.freq==='monthly').map(r=>r.id));
  for(const t of data.todo){
+  if(!t.done&&t.kind==='routine'&&monthlyIds.has(t.ruleId))continue;
   if(t.skipped){if(t.when===today)add(t,'todo','routine');continue}
   if(t.ruleId&&!t.done&&t.kind==='routine'&&t.when!==today)continue;
   add(t);
  }
  for(const r of data.routines){
   if(r.stopped)continue;
+  if(r.freq==='monthly'){
+   const due=monthlyDue(r),occ=due&&occurrence(r,due),stored=occ&&byId.get(occ.id);
+   if(occ&&!stored?.done&&!stored?.skipped)add(stored||occ);
+   else add({...r,kind:'template',ruleId:r.id,next:nextMonthly(r)},'routines','routine');
+   continue;
+  }
   const occ=occurrence(r);
-  if(data.todo.some(t=>t.id===occ.id))continue;
+  if(byId.has(occ.id))continue;
   if(applies(r,today))add(occ);
   else add({...r,kind:'template',ruleId:r.id},'routines','routine');
  }
@@ -481,7 +542,12 @@ function row(m){
   meta.push(due?'<b class="red">到期跟进</b>':x.when===today?'今天跟进':'等反馈');
  }
  if(!x.done&&x.when&&!x.ruleId&&source!=='sched'&&(x.when!==today||x.time))meta.push(escapeHTML([pretty(x.when),x.time].filter(Boolean).join(' ')));
- if(r)meta.push(escapeHTML(ruleLabel(r))+(isRule?' · 未到执行日':''));
+ if(r&&r.freq==='monthly'){
+  meta.push('<span class="monthTag">'+escapeHTML(ruleLabel(r))+'</span>');
+  if(isRule)meta.push('下次 '+escapeHTML(pretty(x.next)));
+  else if(!x.done)meta.push(x.when<today?'<b class="red">'+escapeHTML(pretty(x.when))+' 未完成</b>':'今天到期');
+  else if(x.when!==x.doneOn)meta.push(escapeHTML(pretty(x.when))+' 的任务');
+ }else if(r)meta.push(escapeHTML(ruleLabel(r))+(isRule?' · 未到执行日':''));
  if(x.skipped)meta.push('今天已跳过');
  if(x.steps?.length)meta.push('子任务 '+x.steps.filter(s=>s.done).length+'/'+x.steps.length);
  if(x.done)meta.push(escapeHTML(x.doneOn?pretty(x.doneOn)+' '+(x.doneTime||''):x.createDate?'记录于 '+x.createDate:''));
@@ -498,6 +564,7 @@ function row(m){
  html+=btn('more','更多操作','more',icon('more'))+'</div>';
  return html;
 }
+let showMonthly=false;
 function render(){
  $('menu').hidden=true;
  const d=day(today);$('date').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日 · 星期'+'日一二三四五六'[d.getDay()];
@@ -518,9 +585,11 @@ function render(){
   (addable&&!query?btn('new','添加到'+name,'small',icon('plus')):'')+'</div>';
   if(open){
    html+='<div class="rows">';
+   const plans=k==='routine'&&!query?list.filter(m=>m.x.kind==='template'&&m.x.freq==='monthly').sort((a,b)=>a.x.next.localeCompare(b.x.next)):[];
    if(!list.length)html+='<div class="empty">'+empty+(addable?btn('new',k==='routine'?'设置重复':'添加'):'')+'</div>';
    let prev=null;
    for(const m of list){
+    if(plans.includes(m))continue;
     if(k==='history'){
      const date=m.x.doneOn||m.x.end||'';
      if(date!==prev)html+='<div class="muted" style="padding:9px 0">'+escapeHTML(date||'早期记录 · 未记录完成日期')+'</div>';
@@ -528,18 +597,23 @@ function render(){
     }
     html+=row(m);
    }
+   if(plans.length)html+='<details class="monthPlans" '+(showMonthly?'open':'')+'><summary>'+icon('monthly')+'每月安排 <span class="badge">'+plans.length+'</span><span class="muted">下次 '+escapeHTML(pretty(plans[0].x.next))+'</span><span class="chev">'+icon('arrow')+'</span></summary><div class="rows">'+plans.map(row).join('')+'</div></details>';
    html+='</div>';
   }
   return html+'</section>';
  }
  const lanes=[['overdue','today','future','later','done'],['routine','wait','history','inbox']];
  $('board').innerHTML=lanes.map(keys=>'<div class="column">'+keys.map(section).join('')+'</div>').join('');
+ const plans=$('board').querySelector('.monthPlans');
+ if(plans)plans.ontoggle=()=>{showMonthly=plans.open};
  if(query&&!hits)$('board').innerHTML='<div class="empty">没有找到相关任务</div>';
 }
-function setTarget(k){
- kind=k;
+let monthChoice=0;
+function setTarget(k,n=0){
+ kind=k;monthChoice=n;
+ $('monthText').textContent=n?'每月'+n+'号':'每月固定';
  for(const el of $('targets').querySelectorAll('button'))el.setAttribute('aria-pressed',el.dataset.kind===k);
- $('entry').placeholder=k==='inbox'?'写完点下方分类，回车存到随手记…':'输入内容，回车或点「'+({wait:'等反馈',today:'今天做',later:'有空再做',routine:'固定工作',future:'指定日期'})[k]+'」保存';
+ $('entry').placeholder=k==='inbox'?'写完点下方分类，回车存到随手记…':'输入内容，回车或点「'+({wait:'等反馈',today:'今天做',later:'有空再做',routine:'固定工作',monthly:'每月'+n+'号',future:'指定日期'})[k]+'」保存';
  $('whenBox').hidden=!['wait','future','routine'].includes(k);
  $('whenTitle').textContent=k==='wait'?'跟进日期':k==='routine'?'开始日期':'指定日期';
  $('chosen').value=k==='routine'?today:'';
@@ -565,8 +639,23 @@ $('noDate').onclick=()=>{$('chosen').value='';$('quickTime').value='';updateWhen
 if(typeof ResizeObserver!=='undefined'){
  new ResizeObserver(()=>document.documentElement.style.setProperty('--dock',$('compose').offsetHeight+'px')).observe($('compose'));
 }
+$('closeMonth').onclick=()=>$('monthPicker').close();
+$('monthGrid').onclick=e=>{
+ const n=Number(e.target.closest('button')?.dataset.day);
+ if(!monthDays.includes(n))return;
+ $('monthPicker').close();
+ setTarget('monthly',n);
+ if($('entry').value.trim())$('compose').requestSubmit();
+ else $('entry').focus();
+};
 $('targets').onclick=e=>{
  const el=e.target.closest('button');if(!el)return;
+ if(el.dataset.kind==='monthly'){
+  if(monthChoice&&$('entry').value.trim()){$('compose').requestSubmit();return}
+  $('monthHint').textContent=$('entry').value.trim()?'选好日期就保存，到期会在「固定工作」里出现。':'选好日期后输入内容，回车即可保存。';
+  $('monthGrid').innerHTML=monthDays.map(n=>'<button type="button" data-day="'+n+'" aria-label="每月'+n+'号" aria-pressed="'+(monthChoice===n)+'">'+n+'</button>').join('');
+  $('monthPicker').showModal();return;
+ }
  if(el.dataset.kind!==kind)setTarget(el.dataset.kind);
  const hasText=!!$('entry').value.trim();
  if(kind==='future'&&(!hasText||!$('chosen').value)){
@@ -589,15 +678,18 @@ $('compose').onsubmit=e=>{
  e.preventDefault();if(!ready){toast('原记录还没加载好，文字已保留，请稍后再点分类');return}
  const lines=$('entry').value.split(/\r?\n/).map(s=>s.trim().replace(/^(?:[-•·☐]\s+|\d+[.、]\s+)/,'').trim()).filter(Boolean);
  if(!lines.length){$('entry').focus();return}
- const when=kind==='today'?today:['wait','future','routine'].includes(kind)?$('chosen').value:'';
+ const monthly=kind==='monthly';
+ if(monthly&&!monthChoice)return;
+ const when=monthly?firstMonthly(monthChoice,today):kind==='today'?today:['wait','future','routine'].includes(kind)?$('chosen').value:'';
  if(['future','routine'].includes(kind)&&!when){$('chosen').focus();return}
- const previous=copy(data),repeating=kind==='routine';
- const items=lines.map(line=>repeating?{id:uid(),content:line,start:when,freq:$('quickRepeat').value,remark:'',steps:[]}:
+ const previous=copy(data),repeating=kind==='routine'||monthly;
+ const items=lines.map(line=>repeating?{id:uid(),content:line,start:when,...(monthly?{freq:'monthly',monthDay:monthChoice}:{freq:$('quickRepeat').value}),remark:'',steps:[]}:
   {...task(line,['today','future'].includes(kind)?'date':kind,when),time:when&&['future','wait'].includes(kind)?$('quickTime').value:''});
  data[repeating?'routines':'todo'].unshift(...items);
+ if(monthly&&when>today)showMonthly=true;
  const k=repeating?'routine':category(items[0]);openGroups.add(k);closeSearch();
  $('entry').value='';resizeEntry();setTarget('inbox');
- commit('已添加到「'+groups[k][0]+'」 · '+items.length+' 条'+(repeating?' · '+frequency[items[0].freq]:''),previous);
+ commit('已添加到「'+groups[k][0]+'」 · '+items.length+' 条'+(repeating?' · '+ruleLabel(items[0])+(monthly?' · '+pretty(when)+'开始':''):''),previous);
  if(matchMedia('(max-width:720px)').matches){
   $('entry').blur();document.querySelector(repeating?'[data-group="routine"]':'[data-key="todo:'+items[0].id+'"]')?.scrollIntoView({block:'center'});
  }else $('entry').focus();
@@ -639,7 +731,8 @@ function menu(m,el){
   choices.push(['today','今天做'],['tomorrow','明天做'],['date','指定日期'],['wait','等反馈 · 设跟进日'],['later','有空再做'],['inbox','放回随手记'],['routine','改为固定工作']);
  }
  if(x.ruleId){
-  if(x.when===today&&!x.done)choices.push(['skip',x.skipped?'恢复今天':'今天跳过']);
+  if(!x.done&&x.kind==='routine'&&data.routines.some(r=>r.id===x.ruleId&&r.freq==='monthly'))choices.push(['skip','跳过本次']);
+  else if(x.when===today&&!x.done)choices.push(['skip',x.skipped?'恢复今天':'今天跳过']);
   if(data.routines.some(r=>r.id===x.ruleId&&!r.stopped))choices.push(['rule','编辑重复规则'],['stop','停止重复']);
  }
  if(!x.ruleId||x.done)choices.push(['remove','删除']);
@@ -662,14 +755,15 @@ function act(m,a){
   if(r)editor({source:'routines',x:{...r,kind:'template'}},'routine');
  }else if(a==='check'){
   x.done=!x.done;x.doneOn=x.done?today:'';x.doneTime=x.done?now():'';
-  if(!x.done&&x.ruleId&&(x.when!==today||!data.routines.some(r=>r.id===x.ruleId&&!r.stopped))){x.kind='date';x.when=today;delete x.ruleId;x.id=uid();data.todo=data.todo.filter(t=>t.id!==m.x.id)}
+  const active=data.routines.find(r=>r.id===x.ruleId&&!r.stopped);
+  if(!x.done&&x.ruleId&&(!active||x.when!==(active.freq==='monthly'?monthlyDue(active):today))){x.kind='date';x.when=today;delete x.ruleId;x.id=uid();data.todo=data.todo.filter(t=>t.id!==m.x.id)}
   if(source==='sched'&&!x.done&&x.end<today){
    put({...task(x.content,'date',today),remark:x.remark||'',steps:x.steps||[]});openGroups.add('today');
    commit('已复制到今天，保留原行程日期',previous);return;
   }
   put(x,source);if(!x.done)openGroups.add(category(x));
-  commit(x.done?'已完成':'已恢复',previous);
- }else if(a==='skip'){x.skipped=!x.skipped;put(x);commit(x.skipped?'今天已跳过':'已恢复',previous)}
+  commit(x.done?(active?.freq==='monthly'?'已完成 · '+pretty(nextMonthly(active))+' 再次出现':'已完成'):'已恢复',previous);
+ }else if(a==='skip'){x.skipped=!x.skipped;put(x);commit(x.skipped?'已跳过本次':'已恢复',previous)}
  else if(a==='stop'){
   if(!confirm('停止这项固定工作？已完成的记录会保留。'))return;
   const rule=data.routines.find(t=>t.id===x.ruleId);
@@ -679,7 +773,7 @@ function act(m,a){
  }else if(a==='remove'){
   if(!confirm('删除「'+x.content+'」？'))return;
   data[source]=data[source].filter(t=>t.id!==x.id);
-  if(x.ruleId&&x.when===today)put({...x,done:false,skipped:true});
+  if(x.ruleId&&(x.when===today||data.routines.some(r=>r.id===x.ruleId&&r.freq==='monthly')))put({...x,done:false,skipped:true});
   commit('已删除',previous);
  }
 }
@@ -693,12 +787,21 @@ function stepLine(step={text:'',done:false}){
  };
  return row.querySelector('[type=text]');
 }
+function updateMonthField(){
+ const monthly=editKind==='routine'&&$('freq').value==='monthly';
+ $('monthField').hidden=$('monthInfo').hidden=!monthly;
+ if(!monthly)return;
+ const start=$('planDate').value,n=Number($('monthDay').value);
+ if(!start){$('monthInfo').textContent='请选择开始日期';return}
+ const next=firstMonthly(n,start>today?start:today);
+ $('monthInfo').textContent='每月'+n+'号出现在「固定工作」，勾选只完成当次。'+(start>=today?'首次在'+pretty(next)+'。':'')+(n>=29?'当月没有这一天时，改在月底。':'');
+}
 function choose(k){
  editKind=k;
  for(const el of $('moves').querySelectorAll('button'))el.setAttribute('aria-pressed',el.dataset.action===k);
  const withDate=['date','wait','routine','sched'].includes(k);
  $('plan').hidden=!withDate;$('planDate').required=withDate&&k!=='wait';
- $('freqField').hidden=k!=='routine';
+ $('freqField').hidden=k!=='routine';updateMonthField();
  $('dayLabel').textContent=({wait:'跟进日期',routine:'开始日期',sched:'行程开始'})[k]||'计划日期';
  $('endField').hidden=k!=='sched';
  $('timeField').hidden=!['wait','date'].includes(k);
@@ -718,12 +821,15 @@ function editor(model,mode=null,anchor=null){
  '<div id="plan" class="fieldline"><label class="field"><span id="dayLabel"></span><input id="planDate" type="date" value="'+escapeHTML(start)+'"></label>'+
  '<label id="endField" class="field">行程结束<input id="end" type="date" value="'+escapeHTML(x.end||start)+'"></label>'+
  '<label id="timeField" class="field">时间（可选）<input id="time" type="time" value="'+escapeHTML(x.time)+'"></label>'+
- '<label class="field" id="freqField">重复<select id="freq">'+Object.entries(frequency).map(([k,v])=>'<option value="'+k+'" '+(x.freq===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label></div>'+
+ '<label class="field" id="freqField">重复<select id="freq">'+Object.entries(frequency).map(([k,v])=>'<option value="'+k+'" '+(x.freq===k?'selected':'')+'>'+v+'</option>').join('')+'</select></label>'+
+ '<label class="field" id="monthField" hidden>每月几号<select id="monthDay">'+monthDays.map(n=>'<option value="'+n+'" '+(n===(x.freq==='monthly'?ruleDay(x):day(start||today).getDate())?'selected':'')+'>'+n+' 号</option>').join('')+'</select></label></div>'+
+ '<p class="muted" id="monthInfo" hidden></p>'+
  '<label class="field">备注<textarea id="remark" rows="2" placeholder="补充进度、联系人或其他细节">'+escapeHTML(x.remark)+'</textarea></label>'+
  '<div class="sectionHead"><b>子任务</b>'+btn('step','＋ 添加步骤','soft small')+'</div><div id="subs"></div>'+
  '<p class="muted" id="info"></p><div class="sectionHead footer">'+btn('cancel','取消')+'<button class="primary">保存</button></div>';
  (x.steps||[]).forEach(stepLine);
- $('info').textContent=isTemplate?'按开始日期确定星期或每月几号，月末缺少当天时在最后一天执行。':x.ruleId?'这里只修改本次。要更改以后每次的内容，请在更多操作里编辑重复规则。':x.createDate&&!edit.isNew?'记录于 '+x.createDate+' '+(x.createTime||''):'';
+ $('info').textContent=isTemplate?'修改重复规则不会删除已完成的记录。':x.ruleId?'这里只修改本次。要更改以后每次的内容，请在更多操作里编辑重复规则。':x.createDate&&!edit.isNew?'记录于 '+x.createDate+' '+(x.createTime||''):'';
+ $('monthDay').onchange=$('freq').onchange=$('planDate').onchange=updateMonthField;
  choose(current);
  $('detail').showModal();
  if(edit.isNew)$('title').focus();
@@ -745,11 +851,20 @@ $('editor').onsubmit=e=>{
  let section;
  if(k==='routine'){
   const r={id:x.id,content,start:date,remark:x.remark,steps:x.steps,freq:$('freq').value};
+  if(r.freq==='monthly'){
+   r.monthDay=Number($('monthDay').value);
+   if(edit.source!=='routines'||x.freq!=='monthly'||x.start!==date||ruleDay(x)!==r.monthDay){
+    const changeDayOnly=x.freq==='monthly'&&x.start===date&&ruleDay(x)!==r.monthDay;
+    r.start=firstMonthly(r.monthDay,changeDayOnly||date<today?today:date);
+   }
+   showMonthly=true;
+  }
   put(r,'routines');
   if(edit.source==='todo')data.todo=data.todo.filter(t=>t.id!==x.id);
-  const occ=occurrence(r),existing=data.todo.find(t=>t.id===occ.id);
+  const due=r.freq==='monthly'?monthlyDue(r):today;
+  const occ=occurrence(r,due),existing=data.todo.find(t=>t.id===occ.id);
   if(existing&&!existing.done&&!existing.skipped){
-   if(applies(r,today))put({...occ,steps:occ.steps.map(s=>({...s,done:!!existing.steps?.find(t=>t.text===s.text)?.done}))});
+   if(due&&applies(r,due))put({...occ,steps:occ.steps.map(s=>({...s,done:!!existing.steps?.find(t=>t.text===s.text)?.done}))});
    else data.todo=data.todo.filter(t=>t.id!==occ.id);
   }
   section='routine';
