@@ -109,40 +109,98 @@ dialog{width:100vw;max-width:100vw;max-height:94dvh;margin:auto 0 0;border-radiu
 #editor{padding:17px 15px calc(18px + env(safe-area-inset-bottom))}.fieldline{flex-wrap:wrap}.fieldline .field{flex-basis:125px}
 }
 @media(max-width:375px){.logo,.status svg{display:none}.chiprow button{padding:7px 6px}.tools{gap:2px}}
+#phone{color:var(--brand);font-size:13px;gap:5px}
+#phone svg{width:17px}
+#qrBox{text-align:center;padding:10px;background:#f6f9f7;border-radius:12px;margin-top:12px}
+#phoneQR{display:block;margin:3px auto 7px;width:min(260px,100%);height:auto;image-rendering:pixelated}
+#pinText{display:block;font-size:21px;font-weight:650;letter-spacing:2px;font-variant-numeric:tabular-nums}
+#receive{padding:22px}
+#pinInput{font-size:21px;letter-spacing:2px}
+#connection summary{cursor:pointer}
+#whenBox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:9px 10px;background:#f6f9f7;border-radius:10px;font-size:13px}
+#whenBox input{padding:5px 7px;font-size:14px}
+#dayChoices{display:flex;align-items:center;gap:4px}
+#dayChoices button{font-size:13px;color:var(--brand);padding:5px 7px}
+#dayChoices [aria-pressed=true]{background:var(--mint);font-weight:600}
+#whenBox label{display:flex;align-items:center;gap:5px}
+#targets button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #b9dfd1}
+#targets button{padding:8px 10px}
+.group[data-group="routine"] .task{padding-block:7px;min-height:42px}
+.group[data-group="routine"] .empty,.group[data-group="wait"] .empty{padding:11px 0}
+@media(max-width:900px){#targets svg{display:none}#targets button{padding:8px}}
+@media(max-width:720px){
+ #phone{padding:8px}#phone span{display:none}
+ #compose .bar{display:block}
+ #compose{padding:10px 11px calc(10px + env(safe-area-inset-bottom))}
+ #entry{width:calc(100% - 80px);min-height:39px;max-height:80px;padding:7px 2px;white-space:pre-wrap}
+ #add{position:absolute;right:11px;top:10px;font-size:14px;padding:9px 12px}
+ #targets{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+ #targets button{padding:7px 1px;background:#f5f7f6;font-size:13px}
+ #targets button[aria-pressed=true]{background:var(--mint)}
+ #whenBox{gap:5px;margin-top:6px;padding:6px}
+ #whenBox input{font-size:14px;min-height:34px;max-width:146px}
+ #dayChoices button{padding-inline:6px}
+ .wrap{padding-bottom:calc(var(--dock,168px) + 40px)}
+ #toast{bottom:calc(var(--dock,168px) + 10px)}
+}
+@media(max-width:385px){.logo{display:none}#phone{padding:6px}.tool{padding:7px}}
 </style>
 </head>
 <body>
 <main class="wrap">
 <header>
 <div class="flex"><span class="logo" data-icon="logo"></span><div><h1>杨总的工作台</h1><div id="date" class="date"></div></div></div>
-<div class="tools"><button class="status" id="sync"></button><button class="tool" id="find" data-icon="search" aria-label="搜索全部任务"></button></div>
+<div class="tools"><button class="status" id="sync"></button><button class="tool" id="phone" aria-label="手机同步" title="手机同步"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5.5" y="2" width="13" height="20" rx="3"/><path d="M10 18.5h4"/></svg><span>手机同步</span></button><button class="tool" id="find" data-icon="search" aria-label="搜索全部任务"></button></div>
 </header>
 <div id="notice" role="status" hidden></div>
 <div id="searchBox" class="flex" hidden><input type="search" id="search" placeholder="搜索任务、备注和子任务"><button id="cancelSearch">取消</button></div>
 <form class="surface" id="compose">
-<textarea id="entry" rows="1" aria-label="随手记" placeholder="想到什么就记下来，也可以一次粘贴多行…" enterkeyhint="send"></textarea>
+<textarea id="entry" rows="1" aria-label="随手记" placeholder="随手记一笔，支持多行粘贴…" enterkeyhint="send"></textarea>
 <div class="bar"><div class="chiprow" id="targets">
 <button type="button" data-kind="inbox" aria-pressed="true"><span data-icon="inbox"></span>随手记</button>
 <button type="button" data-kind="today"><span data-icon="sun"></span>今天做</button>
+<button type="button" data-kind="wait"><span data-icon="wait"></span>等反馈</button>
+<button type="button" data-kind="later"><span data-icon="later"></span>有空再做</button>
+<button type="button" data-kind="routine" title="从今天起每天重复"><span data-icon="repeat"></span>固定工作</button>
 <button type="button" data-kind="future"><span data-icon="calendar"></span>指定日期</button>
-<input type="date" id="chosen" aria-label="指定日期" hidden>
+
 </div><button class="primary" id="add"><span data-icon="plus"></span>添加</button></div>
+<div id="whenBox" hidden>
+ <label><span id="whenTitle">指定日期</span><input type="date" id="chosen"></label>
+ <span id="dayChoices"><button type="button" id="noDate">暂不定</button><button type="button" id="nextDay">明天</button></span>
+ <label id="timeCaption">时间<input type="time" id="quickTime" aria-label="时间（可选）"></label>
+ <label id="repeatCaption">重复<select id="quickRepeat"><option value="daily">每天</option><option value="workday">周一至周五</option><option value="weekly">每周</option><option value="monthly">每月</option></select></label>
+</div>
 </form>
 <div id="board" class="board"></div>
 </main>
 <aside id="menu" class="surface" hidden></aside>
 <dialog id="detail"><form id="editor"></form></dialog>
 <div id="toast" role="status" hidden></div>
+<dialog id="receive">
+<form id="pinForm"><h2>同步电脑上的工作台</h2>
+<p class="muted">仅连接你自己的电脑。连接后两端可以查看和修改同一份任务，本机新增的任务也会合并。</p>
+<label class="field">输入电脑上显示的 12 位数字<input id="pinInput" type="text" inputmode="numeric" autocomplete="off" maxlength="14" required></label>
+<p class="red" role="alert" id="pinError"></p>
+<div class="bar"><button type="button" id="cancelPin">取消</button><button class="primary" id="pinSubmit">连接并同步</button></div></form></dialog>
 <dialog id="connection" style="padding:22px">
 <div class="sectionHead"><h2>连接云端</h2><button id="closePair" aria-label="关闭连接设置" data-icon="close"></button></div>
 <p class="muted" id="pairIntro"></p>
 <div id="pairArea" hidden>
-<div class="bar"><button class="primary" id="refreshCloud">立即同步</button><button class="soft" id="generate">配对新设备</button></div>
+<div class="bar"><button class="primary" id="refreshCloud">立即同步</button><button class="soft" id="scanPhone">生成配对二维码</button></div>
+<div id="qrBox" hidden>
+<canvas id="phoneQR" width="390" height="390" aria-label="手机配对二维码"></canvas>
+<strong id="pinText"></strong>
+<p class="muted">用手机相机扫码，在打开的网页输入上面的数字。请在 5 分钟内完成。</p>
+<p class="muted red">只给自己的设备使用，请勿截图或转发。</p>
+</div>
+<details id="manualPair" style="margin-top:14px"><summary>无法扫码？手动配对</summary>
+<button class="soft" id="generate">生成配对码和口令</button>
 <div id="exportPanel" hidden>
 <label class="field">配对码<textarea id="outCode" rows="3" readonly></textarea></label>
 <label class="field">口令<input readonly id="outPass"></label>
 <p class="muted red">只在自己的设备间传递。两项合在一起可访问云端，请分开保管，配对后清除副本。</p>
-</div>
+</div></details>
 </div>
 <details id="connectDetails" style="margin-top:16px"><summary>输入配对信息</summary>
 <label class="field">配对码<textarea id="pairCode" rows="3" autocomplete="off"></textarea></label>
@@ -173,7 +231,7 @@ try{const savedConnection=localStorage.getItem(connectionKey);if(savedConnection
 function unpaired(){
  if(!base)base=copy(data);
  ready=true;$('add').disabled=false;
- status('连接云端');notice('当前仅保存在本机。要同步原来的记录，请点右上角「连接云端」。');
+ status('连接云端');notice('仅保存在本机。要同步电脑记录，请在电脑点「手机同步」，再用手机相机扫码。');
  render();
 }
 function connectDialog(){
@@ -183,9 +241,9 @@ function connectDialog(){
  $('pairCode').value='';$('pairPassword').value='';
  $('exportPanel').hidden=true;$('connectFile').value='';
  $('pairArea').hidden=!isConnected();
- $('pairIntro').textContent=isConnected()?'已连接原云端。新设备打开同一网址，点「连接云端」后填入配对码和口令。':'已有工作台的设备上点「已同步」，再选择「配对新设备」。';
- $('connectDetails').open=!isConnected();
- dlg.showModal();
+ $('pairIntro').textContent=isConnected()?'已连接云端。可手动刷新，或配对自己的手机。':'电脑上点「手机同步」，用手机相机扫描二维码。请使用平时打开工作台的浏览器，以便保留配对状态。';
+ $('connectDetails').open=false;$('manualPair').open=false;
+ dlg.showModal();return true;
 }
 function bytesToText(bytes){return btoa(String.fromCharCode(...bytes))}
 function textToBytes(str){return Uint8Array.from(atob(str.trim()),c=>c.charCodeAt(0))}
@@ -201,6 +259,7 @@ $('generate').onclick=async()=>{
  }catch{$('pairError').textContent='无法生成配对信息，请用支持安全连接的浏览器打开。'}
 };
 $('connection').onclose=()=>{
+ hideQR();
  for(const id of ['outCode','outPass','pairPassword','pairCode','connectKey','connectId','connectFile'])$(id).value='';
  if(dirty&&isConnected())schedule();
 };
@@ -213,7 +272,7 @@ async function bindDevice(config){
  busy=true;
  try{
   const remote=await cloud(null,candidate);
-  if(!remote.todo.length&&!remote.sched.length&&!remote.routines.length&&!remote.routines.length&&(data.todo.length||data.sched.length))throw Error('empty');
+  if(!remote.todo.length&&!remote.sched.length&&!remote.routines.length&&(data.todo.length||data.sched.length))throw Error('empty');
   if(!connection&&dirty){
    // Never apply local deletions to a newly linked account.
    const next=copy(remote);
@@ -366,6 +425,7 @@ async function cloud(payload,config=connection){
 }
 async function sync(){
  if(!isConnected()||busy||$('connection').open||$('detail').open||dragId)return;
+ lastSyncStart=Date.now();
  busy=true;status('同步中');
  const version=revision;
  try{
@@ -555,7 +615,7 @@ function render(){
   const open=!!query||openGroups.has(k);
   const addable=!['done','history','overdue'].includes(k);
   const count=k==='routine'&&!query?list.filter(m=>!m.x.skipped&&m.x.kind!=='template').length:list.length;
-  let html='<section class="surface group" data-group="'+k+'" style="--order:'+Object.keys(groups).indexOf(k)+';--accent:'+accent+';--pale:'+pale+'">'+
+  let html='<section class="surface group" data-group="'+k+'" style="--order:'+['overdue','today','routine','wait','inbox','later','future','done','history'].indexOf(k)+';--accent:'+accent+';--pale:'+pale+'">'+
   '<div class="sectionHead"><button class="heading" data-action="toggle" aria-expanded="'+open+'"><span class="emblem">'+icon(symbol)+'</span>'+name+
   '<span class="badge">'+(k==='routine'&&!query?count+' 待做':count)+'</span><span class="chev">'+icon('arrow')+'</span></button>'+
   (addable&&!query?btn('new','添加到'+name,'small',icon('plus')):'')+'</div>';
@@ -575,19 +635,35 @@ function render(){
   }
   return html+'</section>';
  }
- const lanes=[['overdue','today','routine','wait','done'],['inbox','later','future','history']];
+ const lanes=[['overdue','today','inbox','later','future','done'],['routine','wait','history']];
  $('board').innerHTML=lanes.map(keys=>'<div class="column">'+keys.map(section).join('')+'</div>').join('');
  if(query&&!hits)$('board').innerHTML='<div class="empty">没有找到相关任务</div>';
 }
 function setTarget(k){
  kind=k;
  for(const el of $('targets').querySelectorAll('button'))el.setAttribute('aria-pressed',el.dataset.kind===k);
- $('chosen').hidden=k!=='future';
- if(k==='future'&&!$('chosen').value)$('chosen').value=tomorrow();
+ $('whenBox').hidden=!['wait','future','routine'].includes(k);
+ $('whenTitle').textContent=k==='wait'?'跟进日期':k==='routine'?'开始日期':'指定日期';
+ $('chosen').value=k==='routine'?today:k==='future'?tomorrow():'';
+ $('chosen').required=k==='future'||k==='routine';
+ $('noDate').hidden=k!=='wait';$('dayChoices').hidden=k==='routine';
+ $('repeatCaption').hidden=k!=='routine';$('quickRepeat').value='daily';
+ $('quickTime').value='';updateWhen();
+}
+function updateWhen(){
+ $('timeCaption').hidden=kind==='routine'||!$('chosen').value;
+ $('noDate').setAttribute('aria-pressed',!$('chosen').value);
+ $('nextDay').setAttribute('aria-pressed',$('chosen').value===tomorrow());
+}
+$('chosen').onchange=updateWhen;
+$('nextDay').onclick=()=>{$('chosen').value=tomorrow();updateWhen();$('entry').focus()};
+$('noDate').onclick=()=>{$('chosen').value='';$('quickTime').value='';updateWhen();$('entry').focus()};
+if(typeof ResizeObserver!=='undefined'){
+ new ResizeObserver(()=>document.documentElement.style.setProperty('--dock',$('compose').offsetHeight+'px')).observe($('compose'));
 }
 $('targets').onclick=e=>{
  const el=e.target.closest('button');if(!el)return;
- setTarget(el.dataset.kind);
+ if(el.dataset.kind!==kind)setTarget(el.dataset.kind);
  if(kind==='future'){$('chosen').focus();try{$('chosen').showPicker()}catch{}}
  else $('entry').focus();
 };
@@ -603,15 +679,17 @@ $('compose').onsubmit=e=>{
  e.preventDefault();if(!ready)return;
  const lines=$('entry').value.split(/\r?\n/).map(s=>s.trim().replace(/^(?:[-•·☐]\s+|\d+[.、]\s+)/,'').trim()).filter(Boolean);
  if(!lines.length){$('entry').focus();return}
- const when=kind==='today'?today:kind==='future'?$('chosen').value:'';
- if(kind==='future'&&!when){$('chosen').focus();return}
- const previous=copy(data),items=lines.map(line=>task(line,when?'date':'inbox',when));
- data.todo.unshift(...items);
- const k=category(items[0]);openGroups.add(k);closeSearch();
+ const when=kind==='today'?today:['wait','future','routine'].includes(kind)?$('chosen').value:'';
+ if(['future','routine'].includes(kind)&&!when){$('chosen').focus();return}
+ const previous=copy(data),repeating=kind==='routine';
+ const items=lines.map(line=>repeating?{id:uid(),content:line,start:when,freq:$('quickRepeat').value,remark:'',steps:[]}:
+  {...task(line,['today','future'].includes(kind)?'date':kind,when),time:when&&['future','wait'].includes(kind)?$('quickTime').value:''});
+ data[repeating?'routines':'todo'].unshift(...items);
+ const k=repeating?'routine':category(items[0]);openGroups.add(k);closeSearch();
  $('entry').value='';resizeEntry();setTarget('inbox');
  commit('已添加到「'+groups[k][0]+'」 · '+items.length+' 条',previous);
  if(matchMedia('(max-width:720px)').matches){
-  $('entry').blur();document.querySelector('[data-key="todo:'+items[0].id+'"]')?.scrollIntoView({block:'center'});
+  $('entry').blur();document.querySelector(repeating?'[data-group="routine"]':'[data-key="todo:'+items[0].id+'"]')?.scrollIntoView({block:'center'});
  }else $('entry').focus();
 };
 $('find').onclick=()=>{$('searchBox').hidden=false;$('search').focus()};
@@ -709,19 +787,19 @@ function choose(k){
  editKind=k;
  for(const el of $('moves').querySelectorAll('button'))el.setAttribute('aria-pressed',el.dataset.action===k);
  const withDate=['date','wait','routine','sched'].includes(k);
- $('plan').hidden=!withDate;$('planDate').required=withDate;
+ $('plan').hidden=!withDate;$('planDate').required=withDate&&k!=='wait';
  $('freqField').hidden=k!=='routine';
  $('dayLabel').textContent=({wait:'跟进日期',routine:'开始日期',sched:'行程开始'})[k]||'计划日期';
  $('endField').hidden=k!=='sched';
  $('timeField').hidden=!['wait','date'].includes(k);
  if(k==='today')$('planDate').value=today;
  if(k==='tomorrow')$('planDate').value=tomorrow();
- if(k==='wait'&&(!edit.x.when||edit.x.when<today))$('planDate').value=tomorrow();
+ if(k==='wait'&&edit.x.kind!=='wait'&&(!edit.x.when||edit.x.when<today))$('planDate').value=tomorrow();
 }
 function editor(model,mode=null,anchor=null){
  edit=model||{source:'todo',x:task(''),isNew:true};pendingOrder=anchor;
  const {x,source}=edit,isTemplate=source==='routines',locked=x.done||x.ruleId&&!isTemplate;
- const start=x.start||x.when||(mode==='date'||mode==='wait'?tomorrow():today);
+ const start=x.start||x.when||(x.kind==='wait'&&!mode?'':mode==='date'||mode==='wait'?tomorrow():today);
  const current=locked?'fixed':source==='sched'?'sched':isTemplate?'routine':mode||x.kind||'inbox';
  const options={inbox:'随手记',today:'今天',tomorrow:'明天',date:'指定日期',wait:'等反馈',later:'有空再做',routine:'固定工作'};
  $('editor').innerHTML='<div class="sectionHead"><h2>'+(edit.isNew?'添加任务':isTemplate?'编辑固定工作':'任务详情')+'</h2>'+btn('cancel','关闭','small',icon('close'))+'</div>'+
@@ -772,7 +850,7 @@ $('editor').onsubmit=e=>{
   }else if(k!=='fixed'){
    x.kind=k==='today'||k==='tomorrow'?'date':k;
    x.when=['date','wait'].includes(x.kind)?date:'';
-   x.time=['date','wait'].includes(k)?$('time').value:'';
+   x.time=x.when&&['date','wait'].includes(k)?$('time').value:'';
   }
   put(x,edit.source);section=category(x);
   if(pendingOrder!==null&&edit.source==='todo'){
@@ -828,12 +906,161 @@ function refresh(){
  if(!$('detail').open&&!dragId&&(date!==today||data.todo.some(t=>t.kind==='wait'&&!t.done&&t.when===date&&t.time===now()))){today=date;render()}
 }
 $('sync').onclick=connectDialog;
+let lastSyncStart=0;
 window.addEventListener('online',()=>schedule(50));
+function pullWhenActive(){
+ if(!document.hidden&&isConnected()&&!busy&&!dirty&&Date.now()-lastSyncStart>5000)schedule(200);
+}
+window.addEventListener('focus',pullWhenActive);
+window.addEventListener('pageshow',e=>{if(e.persisted)pullWhenActive()});
+setInterval(()=>{if(!offline&&Date.now()-lastSyncStart>=60000)pullWhenActive()},60000);
 document.addEventListener('visibilitychange',()=>{
  if(!document.hidden){refresh();if(isConnected())schedule(200)}
 });
 setInterval(refresh,30000);
-init();
+// QR Model 2, version 10-L, byte mode. Four blocks, 18 check bytes each.
+function qrMatrix(text){
+ const bytes=new TextEncoder().encode(text),bits=[];
+ if(bytes.length>271)throw Error('size');
+ function append(n,w){for(let i=w-1;i>=0;i--)bits.push((n>>>i)&1)}
+ append(4,4);append(bytes.length,16);bytes.forEach(b=>append(b,8));append(0,4);
+ for(let n=0;bits.length<274*8;n++)append(n%2?17:236,8);
+ const words=[];
+ while(bits.length)words.push(bits.splice(0,8).reduce((a,b)=>2*a+b,0));
+ function mul(a,b){
+  let r=0;
+  for(;b;b>>>=1){if(b&1)r^=a;a=(a<<1)^((a&128)?285:0)}
+  return r;
+ }
+ let gen=[1],p=1;
+ for(let i=0;i<18;i++){
+  const next=[...gen,0];
+  gen.forEach((v,j)=>next[j+1]^=mul(v,p));gen=next;p=mul(p,2);
+ }
+ const blocks=[68,68,69,69].map(n=>words.splice(0,n));
+ const parity=blocks.map(block=>{
+  const r=new Array(18).fill(0);
+  for(const b of block){
+   const c=b^r.shift();r.push(0);
+   for(let i=0;i<18;i++)r[i]^=mul(gen[i+1],c);
+  }
+  return r;
+ });
+ for(const part of [blocks,parity])for(let i=0;i<part[3].length;i++)for(const b of part)if(i<b.length)append(b[i],8);
+ const size=57,m=Array.from({length:size},()=>Array(size).fill(null));
+ const set=(x,y,v)=>{if(x>=0&&x<size&&y>=0&&y<size)m[y][x]=v?1:0};
+ for(let i=0;i<size;i++){set(i,6,!(i%2));set(6,i,!(i%2))}
+ function square(x,y,r){
+  for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){
+   const d=Math.max(Math.abs(a),Math.abs(b));set(x+a,y+b,r===4?d===3||d<=1:d!==1);
+  }
+ }
+ square(3,3,4);square(53,3,4);square(3,53,4);
+ for(const x of [6,28,50])for(const y of [6,28,50])if((x!==6&&y!==6)||x===28||y===28)square(x,y,2);
+ const ver=0x0a4d3;
+ for(let i=0;i<18;i++){const a=46+i%3,b=Math.floor(i/3);set(a,b,ver>>i&1);set(b,a,ver>>i&1)}
+ const format=0x77c4; // L, mask 0
+ for(let i=0;i<15;i++){
+  const v=format>>i&1;
+  if(i<8)set(8,i<6?i:i+1,v);else set(i===8?7:14-i,8,v);
+  if(i<8)set(56-i,8,v);else set(8,42+i,v);
+ }
+ set(8,49,true);
+ let offset=0,up=true;
+ for(let col=56;col>0;col-=2){
+  if(col===6)col--;
+  for(let j=0;j<size;j++){
+   const y=up?56-j:j;
+   for(let x=col;x>=col-1;x--)if(m[y][x]===null)set(x,y,bits[offset++]^Number((x+y)%2===0));
+  }
+  up=!up;
+ }
+ if(offset!==bits.length)throw Error('qr');
+ return m;
+}
+function drawQR(url){
+ const matrix=qrMatrix(url),c=$('phoneQR'),g=c.getContext('2d');
+ g.fillStyle='#fff';g.fillRect(0,0,390,390);g.fillStyle='#102822';
+ matrix.forEach((row,y)=>row.forEach((v,x)=>{if(v)g.fillRect(24+6*x,24+6*y,6,6)}));
+}
+// The fragment stays out of the HTTP request. Remove it before loading records.
+let incomingPair=location.hash.startsWith('#pair=')?location.hash.slice(6):'';
+if(incomingPair)history.replaceState(null,'',location.pathname+location.search);
+let qrTimer,qrGeneration=0;
+const pairLife=5*60*1000;
+function hideQR(){
+ ++qrGeneration;clearTimeout(qrTimer);
+ $('qrBox').hidden=true;$('pinText').textContent='';
+ $('phoneQR').width=390;
+}
+function randomPin(){
+ const nums=[];
+ while(nums.length<12){
+  const v=crypto.getRandomValues(new Uint8Array(1))[0];if(v<250)nums.push(v%10);
+ }
+ return nums.join('');
+}
+async function derivePairKey(pin,salt){
+ const password=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt},password,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function makePair(config,pin){
+ const nonce=crypto.getRandomValues(new Uint8Array(12));
+ const secret=await derivePairKey(pin,nonce);
+ const payload=new TextEncoder().encode(JSON.stringify([Date.now(),config.id,config.key]));
+ const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv:nonce},secret,payload);
+ return bytesToText([...nonce,...new Uint8Array(encrypted)]).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
+}
+async function readPair(token,pin){
+ if(!/^\d{12}$/.test(pin)||!/^[-_A-Za-z0-9]{60,260}$/.test(token))throw Error('pin');
+ const raw=textToBytes(token.replaceAll('-','+').replaceAll('_','/'));
+ const nonce=raw.slice(0,12),secret=await derivePairKey(pin,nonce);
+ const decrypted=await crypto.subtle.decrypt({name:'AES-GCM',iv:nonce},secret,raw.slice(12));
+ const [stamp,id,key]=JSON.parse(new TextDecoder().decode(decrypted));
+ if(!Number.isFinite(stamp)||Math.abs(Date.now()-stamp)>pairLife)throw Error('expired');
+ return parseConnection({id,key});
+}
+async function showQR(){
+ if(!connection)return;
+ hideQR();const generation=qrGeneration;
+ $('pairError').textContent='';$('scanPhone').disabled=true;
+ try{
+  const pin=randomPin(),token=await makePair(connection,pin);
+  if(generation!==qrGeneration||!$('connection').open)return;
+  const url=location.origin+location.pathname+'?v=3#pair='+token;
+  drawQR(url);
+  $('pinText').textContent=pin.match(/.{4}/g).join(' ');
+  $('qrBox').hidden=false;$('exportPanel').hidden=true;$('manualPair').open=false;
+  qrTimer=setTimeout(()=>{hideQR();$('pairError').textContent='二维码已收起，请重新生成。'},pairLife);
+ }catch{$('pairError').textContent='生成失败，可以展开下方的手动配对。'}
+ finally{$('scanPhone').disabled=false}
+}
+function receiveQR(){
+ if(!incomingPair)return;
+ if(isConnected()){incomingPair='';toast('此浏览器已连接云端');return}
+ $('pinInput').value='';$('pinError').textContent='';$('receive').showModal();
+}
+$('cancelPin').onclick=()=>$('receive').close();
+$('receive').onclose=()=>{incomingPair='';$('pinInput').value=''};
+$('pinForm').onsubmit=async e=>{
+ e.preventDefault();
+ const pin=$('pinInput').value.replace(/\s/g,'');
+ const token=incomingPair;
+ $('pinSubmit').disabled=true;$('pinError').textContent='正在核对…';
+ try{
+  const candidate=await readPair(token,pin);
+  if(!incomingPair||token!==incomingPair)return;
+  await bindDevice(candidate);
+  if(isConnected())$('receive').close();
+ }catch(err){
+  $('pinError').textContent=err.message==='expired'?'已超过 5 分钟，请在电脑上重新生成。':
+   err.name==='OperationError'||err.message==='pin'?'请核对电脑上显示的 12 位数字。':'暂时无法连接，请检查网络后重试。';
+ }finally{$('pinSubmit').disabled=false}
+};
+$('scanPhone').onclick=showQR;
+$('phone').onclick=()=>{if(connectDialog()&&isConnected())showQR()};
+
+init().then(receiveQR);
 </script>
 </body>
 </html>
