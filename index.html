@@ -109,14 +109,6 @@ dialog{width:100vw;max-width:100vw;max-height:94dvh;margin:auto 0 0;border-radiu
 #editor{padding:17px 15px calc(18px + env(safe-area-inset-bottom))}.fieldline{flex-wrap:wrap}.fieldline .field{flex-basis:125px}
 }
 @media(max-width:375px){.logo,.status svg{display:none}.chiprow button{padding:7px 6px}.tools{gap:2px}}
-#phone{color:var(--brand);font-size:13px;gap:5px}
-#phone svg{width:17px}
-#qrBox{text-align:center;padding:10px;background:#f6f9f7;border-radius:12px;margin-top:12px}
-#phoneQR{display:block;margin:3px auto 7px;width:min(260px,100%);height:auto;image-rendering:pixelated}
-#pinText{display:block;font-size:21px;font-weight:650;letter-spacing:2px;font-variant-numeric:tabular-nums}
-#receive{padding:22px}
-#pinInput{font-size:21px;letter-spacing:2px}
-#connection summary{cursor:pointer}
 #whenBox{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:9px 10px;background:#f6f9f7;border-radius:10px;font-size:13px}
 #whenBox input{padding:5px 7px;font-size:14px}
 #dayChoices{display:flex;align-items:center;gap:4px}
@@ -135,7 +127,6 @@ dialog{width:100vw;max-width:100vw;max-height:94dvh;margin:auto 0 0;border-radiu
 .group[data-group="routine"] .empty,.group[data-group="wait"] .empty{padding:11px 0}
 @media(max-width:900px){#targets svg{display:none}#targets button{padding:8px}}
 @media(max-width:720px){
- #phone{padding:8px}#phone span{display:none}
  #compose .bar{display:block}
  #compose{padding:10px 11px calc(10px + env(safe-area-inset-bottom))}
  #entry{width:100%;min-height:39px;max-height:80px;padding:7px 2px;white-space:pre-wrap}
@@ -148,14 +139,14 @@ dialog{width:100vw;max-width:100vw;max-height:94dvh;margin:auto 0 0;border-radiu
  .wrap{padding-bottom:calc(var(--dock,168px) + 40px)}
  #toast{bottom:calc(var(--dock,168px) + 10px)}
 }
-@media(max-width:385px){.logo{display:none}#phone{padding:6px}.tool{padding:7px}}
+@media(max-width:385px){.logo{display:none}.tool{padding:7px}}
 </style>
 </head>
 <body>
 <main class="wrap">
 <header>
 <div class="flex"><span class="logo" data-icon="logo"></span><div><h1>杨总的工作台</h1><div id="date" class="date"></div></div></div>
-<div class="tools"><button class="status" id="sync"></button><button class="tool" id="phone" aria-label="手机同步" title="手机同步"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5.5" y="2" width="13" height="20" rx="3"/><path d="M10 18.5h4"/></svg><span>手机同步</span></button><button class="tool" id="find" data-icon="search" aria-label="搜索全部任务"></button></div>
+<div class="tools"><button class="status" id="sync" aria-live="polite"></button><button class="tool" id="find" data-icon="search" aria-label="搜索全部任务"></button></div>
 </header>
 <div id="notice" role="status" hidden></div>
 <div id="searchBox" class="flex" hidden><input type="search" id="search" placeholder="搜索任务、备注和子任务"><button id="cancelSearch">取消</button></div>
@@ -182,145 +173,12 @@ dialog{width:100vw;max-width:100vw;max-height:94dvh;margin:auto 0 0;border-radiu
 <aside id="menu" class="surface" hidden></aside>
 <dialog id="detail"><form id="editor"></form></dialog>
 <div id="toast" role="status" hidden></div>
-<dialog id="receive">
-<form id="pinForm"><h2>同步电脑上的工作台</h2>
-<p class="muted">仅连接你自己的电脑。连接后两端可以查看和修改同一份任务，本机新增的任务也会合并。</p>
-<label class="field">输入电脑上显示的 12 位数字<input id="pinInput" type="text" inputmode="numeric" autocomplete="off" maxlength="14" required></label>
-<p class="red" role="alert" id="pinError"></p>
-<div class="bar"><button type="button" id="cancelPin">取消</button><button class="primary" id="pinSubmit">连接并同步</button></div></form></dialog>
-<dialog id="connection" style="padding:22px">
-<div class="sectionHead"><h2>连接云端</h2><button id="closePair" aria-label="关闭连接设置" data-icon="close"></button></div>
-<p class="muted" id="pairIntro"></p>
-<div id="pairArea" hidden>
-<div class="bar"><button class="primary" id="refreshCloud">立即同步</button><button class="soft" id="scanPhone">生成配对二维码</button></div>
-<div id="qrBox" hidden>
-<canvas id="phoneQR" width="390" height="390" aria-label="手机配对二维码"></canvas>
-<strong id="pinText"></strong>
-<p class="muted">用手机相机扫码，在打开的网页输入上面的数字。请在 5 分钟内完成。</p>
-<p class="muted red">只给自己的设备使用，请勿截图或转发。</p>
-</div>
-<details id="manualPair" style="margin-top:14px"><summary>无法扫码？手动配对</summary>
-<button class="soft" id="generate">生成配对码和口令</button>
-<div id="exportPanel" hidden>
-<label class="field">配对码<textarea id="outCode" rows="3" readonly></textarea></label>
-<label class="field">口令<input readonly id="outPass"></label>
-<p class="muted red">只在自己的设备间传递。两项合在一起可访问云端，请分开保管，配对后清除副本。</p>
-</div></details>
-</div>
-<details id="connectDetails" style="margin-top:16px"><summary>输入配对信息</summary>
-<label class="field">配对码<textarea id="pairCode" rows="3" autocomplete="off"></textarea></label>
-<label class="field">口令<input id="pairPassword" type="password" autocomplete="off"></label>
-<button class="primary" id="pairNow">连接这台设备</button>
-</details>
-<details style="margin-top:14px"><summary>设置原有 JSONBin 连接</summary>
-<p class="muted">仅在自己的浏览器设置。连接保存在本机，密钥只用于访问 JSONBin。</p>
-<label class="field">读取本机连接文件（仅在浏览器内处理）<input id="connectFile" type="file" accept=".json,application/json"></label>
-<label class="field">Bin ID<input id="connectId" autocomplete="off"></label>
-<label class="field">主密钥<input id="connectKey" type="password" autocomplete="off"></label>
-<button class="soft" id="useKey">检查并连接</button>
-</details>
-<p class="red" id="pairError" role="alert"></p>
-</dialog>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
-// Keep sync credentials out of the public build. Only this browser reads the selected file.
-const connectionKey='richendan:connection:v1';
-let connection=null;
-function isConnected(){return !!connection}
-function parseConnection(v){
- if(!v||!/^\w{24}$/.test(v.id)||typeof v.key!=='string'||v.key.length<20||/\s/.test(v.key))throw Error('config');
- return {id:v.id,key:v.key};
-}
-try{const savedConnection=localStorage.getItem(connectionKey);if(savedConnection)connection=parseConnection(JSON.parse(savedConnection))}catch{}
-function unpaired(){
- if(!base)base=copy(data);
- ready=true;
- status('连接云端');notice('仅保存在本机。要同步电脑记录，请在电脑点「手机同步」，再用手机相机扫码。');
- render();
-}
-function connectDialog(){
- if(busy)return;
- const dlg=$('connection');
- $('pairError').textContent='';
- $('pairCode').value='';$('pairPassword').value='';
- $('exportPanel').hidden=true;$('connectFile').value='';
- $('pairArea').hidden=!isConnected();
- $('pairIntro').textContent=isConnected()?'已连接云端。可手动刷新，或配对自己的手机。':'电脑上点「手机同步」，用手机相机扫描二维码。请使用平时打开工作台的浏览器，以便保留配对状态。';
- $('connectDetails').open=false;$('manualPair').open=false;
- dlg.showModal();return true;
-}
-function bytesToText(bytes){return btoa(String.fromCharCode(...bytes))}
-function textToBytes(str){return Uint8Array.from(atob(str.trim()),c=>c.charCodeAt(0))}
-$('generate').onclick=async()=>{
- try{
-  const key=await crypto.subtle.generateKey({name:'AES-GCM',length:128},true,['encrypt']);
-  const nonce=crypto.getRandomValues(new Uint8Array(12));
-  const payload=new TextEncoder().encode(JSON.stringify(connection));
-  const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv:nonce},key,payload);
-  $('outCode').value=bytesToText([...nonce,...new Uint8Array(encrypted)]);
-  $('outPass').value=bytesToText(new Uint8Array(await crypto.subtle.exportKey('raw',key)));
-  $('exportPanel').hidden=false;
- }catch{$('pairError').textContent='无法生成配对信息，请用支持安全连接的浏览器打开。'}
-};
-$('connection').onclose=()=>{
- hideQR();
- for(const id of ['outCode','outPass','pairPassword','pairCode','connectKey','connectId','connectFile'])$(id).value='';
- if(dirty&&isConnected())schedule();
-};
-$('closePair').onclick=()=>$('connection').close();
-$('refreshCloud').onclick=()=>{$('connection').close();sync()};
-async function bindDevice(config){
- const candidate=parseConnection(config);
- if(connection&&connection.id!==candidate.id)throw Error('different');
- if(busy)return;
- busy=true;
- try{
-  const remote=await cloud(null,candidate);
-  if(!remote.todo.length&&!remote.sched.length&&!remote.routines.length&&(data.todo.length||data.sched.length))throw Error('empty');
-  if(!connection&&dirty){
-   // Never apply local deletions to a newly linked account.
-   const next=copy(remote);
-   for(const list of ['todo','sched','routines']){
-    for(const item of data[list]){
-     const original=base?.[list]?.find(v=>v.id===item.id);
-     if(json(original)===json(item))continue;
-     const existing=next[list].find(v=>v.id===item.id);
-     if(!existing)next[list].push(item);
-     else if(json(item)!==json(existing))next.todo.push({...task(item.content+'（本机副本）'),remark:item.remark||'',steps:item.steps||[]});
-    }
-   }
-   data=next;base=copy(remote);dirty=json(next)!==json(remote);
-  }else if(!dirty){base=copy(remote);data=copy(remote)}
-  localStorage.setItem(connectionKey,json(candidate));connection=candidate;
-  ready=true;offline=false;notice('');cache();render();
-  $('connection').close();status(dirty?'待同步':'已同步');toast('已连接原云端');
-  if(dirty)schedule();
- }finally{busy=false}
-}
-function connectError(e){
- $('pairError').textContent=e.message==='different'?'当前已连接其他数据，请先核对。':e.message==='empty'?'云端为空，保留本机记录。':'连接失败，请检查配对信息和网络。';
-}
-$('pairNow').onclick=async()=>{
- try{
-  const secret=await crypto.subtle.importKey('raw',textToBytes($('pairPassword').value),'AES-GCM',false,['decrypt']);
-  const encrypted=textToBytes($('pairCode').value);
-  const payload=await crypto.subtle.decrypt({name:'AES-GCM',iv:encrypted.slice(0,12)},secret,encrypted.slice(12));
-  await bindDevice(JSON.parse(new TextDecoder().decode(payload)));
- }catch(e){connectError(e)}
-};
-$('connectFile').onchange=async e=>{
- const file=e.target.files[0];if(!file)return;
- try{
-  if(file.size>4096)throw Error('format');
-  await bindDevice(JSON.parse(await file.text()));
- }catch(e){connectError(e)}
- e.target.value='';
-};
-$('useKey').onclick=()=>bindDevice({id:$('connectId').value.trim(),key:$('connectKey').value.trim()}).catch(connectError);
-
-
-
+// One shared schedule, no account credentials in this page.
+const boardURL='https://api.jsonbin.io/v3/b/692d1fd2d0ea881f400ab7fb';
+if(location.hash.startsWith('#pair='))history.replaceState(null,'',location.pathname+location.search);
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
   '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
 })[ch]);
@@ -359,24 +217,35 @@ function pretty(s){
  return (s.slice(0,4)===today.slice(0,4)?'':d.getFullYear()+'年')+(d.getMonth()+1)+'月'+d.getDate()+'日';
 }
 const json=JSON.stringify, copy=o=>JSON.parse(json(o));
-const localMode=false;
+
 const storageKey='richendan:workspace:v2';
 const blank=()=>({todo:[],sched:[],routines:[]});
+let localImport=false;
 let data=blank(),base=null,dirty=false,ready=false,busy=false,revision=0,timer,toastTimer,undo,offline=false;
 function valid(v){
  if(!v||!Array.isArray(v.todo)||!Array.isArray(v.sched)||('routines' in v&&!Array.isArray(v.routines)))throw Error('format');
- return {routines:[],...v};
+ const record={routines:[],...v};
+ for(const k of ['todo','sched','routines']){
+  const ids=new Set();
+  for(const item of record[k]){
+   if(!item||!['string','number'].includes(typeof item.id)||ids.has(String(item.id))||typeof item.content!=='string')throw Error('format');
+   ids.add(String(item.id));
+   if(item.steps!=null&&(!Array.isArray(item.steps)||item.steps.some(s=>!s||typeof s.text!=='string')))throw Error('format');
+   if(['when','start','end','createDate','doneOn','createTime','doneTime','time','remark','freq','kind'].some(field=>item[field]!=null&&typeof item[field]!=='string'))throw Error('format');
+  }
+ }
+ return record;
 }
 function read(key,def){const v=localStorage.getItem(key);return v===null?def:JSON.parse(v)}
 function cache(){
- try{localStorage.setItem(storageKey,json({data,base,dirty}));return true}
+ try{localStorage.setItem(storageKey,json({data,base,dirty,shared:true,localImport}));return true}
  catch{notice('浏览器无法保存本地副本，请先不要关闭页面。');return false}
 }
 function notice(s){$('notice').textContent=s;$('notice').hidden=!s}
 function status(s,alert=false){
- $('sync').innerHTML=icon(localMode?'done':'cloud')+escapeHTML(s);
+ $('sync').innerHTML=icon('cloud')+escapeHTML(s);
  $('sync').classList.toggle('alert',alert);
- $('sync').title='同步设置和设备配对';
+ $('sync').title='点击立即同步，知道网址的人可以查看和编辑';
 }
 function toast(s,previous){
  clearTimeout(toastTimer);undo=previous;
@@ -388,15 +257,14 @@ $('toast').onclick=e=>{
  if(e.target.id==='undo'&&undo){data=undo;commit();toast('已撤销')}
 };
 function commit(msg,previous){
- revision++;dirty=!localMode;
+ revision++;dirty=true;
  const saved=cache();
- if(!isConnected())status(saved?'连接云端':'未保存',!saved);
- else {status(saved?'待同步':'未保存',true);schedule()}
+ status(saved?'待同步':'未保存',true);schedule();
  render();
  if(msg)toast(msg,previous);
  else {undo=null;$('toast').hidden=true}
 }
-function schedule(ms=750){clearTimeout(timer);timer=setTimeout(sync,ms)}
+function schedule(ms=350){clearTimeout(timer);timer=setTimeout(sync,ms)}
 // Three-way merge by record. Refuse to overwrite conflicting edits or an unknown remote.
 function merge(old,mine,remote){
  const result={...remote};
@@ -419,17 +287,23 @@ function merge(old,mine,remote){
  }
  return result;
 }
-async function cloud(payload,config=connection){
- if(!config)throw Error('unpaired');
- const BIN_URL='https://api.jsonbin.io/v3/b/'+config.id;
- const opt={method:payload?'PUT':'GET',headers:{'X-Master-Key':config.key,'X-Bin-Meta':'false'},cache:'no-store',redirect:'error',credentials:'omit',signal:AbortSignal.timeout(12000)};
- if(payload){opt.headers['Content-Type']='application/json';opt.body=json(payload)}
- const res=await fetch(BIN_URL,opt);
- if(!res.ok)throw Error('http '+res.status);
- if(!payload)return valid(await res.json());
+async function cloud(payload){
+ const ctl=new AbortController();
+ const timeout=setTimeout(()=>ctl.abort(),15000);
+ try{
+  const options={method:payload?'PUT':'GET',cache:'no-store',redirect:'error',credentials:'omit',signal:ctl.signal};
+  if(payload){
+   options.headers={'Content-Type':'application/json'};
+   options.body=json(valid(payload));
+   if(options.body.length<48000)options.keepalive=true;
+  }
+  const res=await fetch(payload?boardURL:boardURL+'/latest?meta=false',options);
+  if(!res.ok)throw Error('http '+res.status);
+  if(!payload)return valid(await res.json());
+ }finally{clearTimeout(timeout)}
 }
 async function sync(){
- if(!isConnected()||busy||$('connection').open||$('detail').open||dragId)return;
+ if(busy||$('detail').open||dragId)return;
  lastSyncStart=Date.now();
  busy=true;status('同步中');
  const version=revision;
@@ -438,6 +312,22 @@ async function sync(){
   if(version!==revision||$('detail').open||dragId){schedule();return}
   if(!remote.todo.length&&!remote.sched.length&&!remote.routines.length&&((base?.todo.length||base?.sched.length||base?.routines.length)||(!base&&(data.todo.length||data.sched.length))))throw Error('unknown');
   if(dirty&&!base)throw Error('unknown');
+  // A browser that used the old offline-only mode can add records, but never
+  // propagate its old local deletions or changes over the shared copy.
+  if(localImport&&dirty){
+   const additions=blank();
+   for(const k of Object.keys(additions)){
+    for(const x of data[k]){
+     const match=base[k].find(t=>t.id===x.id);
+     if(match&&json(match)===json(x))continue;
+     const onServer=remote[k].find(t=>t.id===x.id);
+     if(!match&&!onServer)additions[k].push(x);
+     else if(json(onServer)!==json(x))additions.todo.push({...task(x.content+'（本机副本）'),remark:x.remark||'',steps:x.steps||[]});
+    }
+   }
+   data=additions;base=blank();localImport=false;
+   data=copy(merge(base,data,remote));base=copy(remote);cache();render();
+  }
   const next=dirty?copy(merge(base,data,remote)):remote;
   if(dirty&&json(next)!==json(remote)){
    const snapshotForWrite=copy(data);
@@ -457,7 +347,7 @@ async function sync(){
    notice('同一条任务在两处修改过，已暂停同步。保留两份内容后再选择。');
    const resolve=document.createElement('button');resolve.textContent='查看差异';resolve.onclick=resolveConflict;$('notice').append(resolve);
   }else if(err.message==='format'||err.message==='unknown')notice('记录格式不一致，已暂停写入，原云端数据保持不变。');
-  else notice(ready?'暂时无法同步，正在使用本机记录。请联网后点右上角再选「立即同步」。':'暂时无法读取原记录，请点右上角再选「立即同步」。');
+  else notice(ready?'暂时无法同步，正在使用本机记录。请联网后点右上角重试。':'暂时无法读取原记录，请点右上角重试。');
  }finally{
   busy=false;
   if(dirty&&revision!==version)schedule();
@@ -487,13 +377,15 @@ async function resolveConflict(){
 async function init(){
  try{
   const saved=read(storageKey,null);
-  if(saved){data=valid(saved.data);base=saved.base&&valid(saved.base);dirty=!!saved.dirty;ready=localMode||!!base}
+  if(saved){data=valid(saved.data);base=saved.base&&valid(saved.base);dirty=!!saved.dirty;localImport=dirty&&(saved.localImport||(!saved.shared&&!localStorage.getItem("richendan:connection:v1")));ready=!!base}
 
   else data=valid({todo:read('yang_todo_cloud',[]),sched:read('yang_sched_cloud',[])});
- }catch{notice('本地缓存异常，请先保留原数据。');status('读取失败',true);return}
+ }catch{
+  data=blank();base=null;ready=false;dirty=false;
+  notice('未能读取本机缓存，正在读取云端。');
+ }
 
  if(ready||data.todo.length||data.sched.length)render();else $('board').textContent='正在读取原记录…';
- if(!isConnected()){unpaired();return}
  await sync();
 }
 
@@ -923,162 +815,25 @@ function refresh(){
  const date=iso(new Date());
  if(!$('detail').open&&!dragId&&(date!==today||data.todo.some(t=>t.kind==='wait'&&!t.done&&t.when===date&&t.time===now()))){today=date;render()}
 }
-$('sync').onclick=connectDialog;
+$('sync').onclick=async()=>{
+ if(busy)return;
+ if($('detail').open||dragId)return;
+ await sync();
+ if(!offline&&!dirty&&ready)toast('已同步最新记录');
+};
 let lastSyncStart=0;
 window.addEventListener('online',()=>schedule(50));
 function pullWhenActive(){
- if(!document.hidden&&isConnected()&&!busy&&!dirty&&Date.now()-lastSyncStart>5000)schedule(200);
+ if(!document.hidden&&!busy&&!dirty&&Date.now()-lastSyncStart>2500)schedule(200);
 }
 window.addEventListener('focus',pullWhenActive);
 window.addEventListener('pageshow',e=>{if(e.persisted)pullWhenActive()});
 setInterval(()=>{if(!offline&&Date.now()-lastSyncStart>=60000)pullWhenActive()},60000);
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden){refresh();if(isConnected())schedule(200)}
+ if(!document.hidden){refresh();schedule(200)}else if(dirty&&!busy&&!offline){clearTimeout(timer);sync()}
 });
 setInterval(refresh,30000);
-// QR Model 2, version 10-L, byte mode. Four blocks, 18 check bytes each.
-function qrMatrix(text){
- const bytes=new TextEncoder().encode(text),bits=[];
- if(bytes.length>271)throw Error('size');
- function append(n,w){for(let i=w-1;i>=0;i--)bits.push((n>>>i)&1)}
- append(4,4);append(bytes.length,16);bytes.forEach(b=>append(b,8));append(0,4);
- for(let n=0;bits.length<274*8;n++)append(n%2?17:236,8);
- const words=[];
- while(bits.length)words.push(bits.splice(0,8).reduce((a,b)=>2*a+b,0));
- function mul(a,b){
-  let r=0;
-  for(;b;b>>>=1){if(b&1)r^=a;a=(a<<1)^((a&128)?285:0)}
-  return r;
- }
- let gen=[1],p=1;
- for(let i=0;i<18;i++){
-  const next=[...gen,0];
-  gen.forEach((v,j)=>next[j+1]^=mul(v,p));gen=next;p=mul(p,2);
- }
- const blocks=[68,68,69,69].map(n=>words.splice(0,n));
- const parity=blocks.map(block=>{
-  const r=new Array(18).fill(0);
-  for(const b of block){
-   const c=b^r.shift();r.push(0);
-   for(let i=0;i<18;i++)r[i]^=mul(gen[i+1],c);
-  }
-  return r;
- });
- for(const part of [blocks,parity])for(let i=0;i<part[3].length;i++)for(const b of part)if(i<b.length)append(b[i],8);
- const size=57,m=Array.from({length:size},()=>Array(size).fill(null));
- const set=(x,y,v)=>{if(x>=0&&x<size&&y>=0&&y<size)m[y][x]=v?1:0};
- for(let i=0;i<size;i++){set(i,6,!(i%2));set(6,i,!(i%2))}
- function square(x,y,r){
-  for(let a=-r;a<=r;a++)for(let b=-r;b<=r;b++){
-   const d=Math.max(Math.abs(a),Math.abs(b));set(x+a,y+b,r===4?d===3||d<=1:d!==1);
-  }
- }
- square(3,3,4);square(53,3,4);square(3,53,4);
- for(const x of [6,28,50])for(const y of [6,28,50])if((x!==6&&y!==6)||x===28||y===28)square(x,y,2);
- const ver=0x0a4d3;
- for(let i=0;i<18;i++){const a=46+i%3,b=Math.floor(i/3);set(a,b,ver>>i&1);set(b,a,ver>>i&1)}
- const format=0x77c4; // L, mask 0
- for(let i=0;i<15;i++){
-  const v=format>>i&1;
-  if(i<8)set(8,i<6?i:i+1,v);else set(i===8?7:14-i,8,v);
-  if(i<8)set(56-i,8,v);else set(8,42+i,v);
- }
- set(8,49,true);
- let offset=0,up=true;
- for(let col=56;col>0;col-=2){
-  if(col===6)col--;
-  for(let j=0;j<size;j++){
-   const y=up?56-j:j;
-   for(let x=col;x>=col-1;x--)if(m[y][x]===null)set(x,y,bits[offset++]^Number((x+y)%2===0));
-  }
-  up=!up;
- }
- if(offset!==bits.length)throw Error('qr');
- return m;
-}
-function drawQR(url){
- const matrix=qrMatrix(url),c=$('phoneQR'),g=c.getContext('2d');
- g.fillStyle='#fff';g.fillRect(0,0,390,390);g.fillStyle='#102822';
- matrix.forEach((row,y)=>row.forEach((v,x)=>{if(v)g.fillRect(24+6*x,24+6*y,6,6)}));
-}
-// The fragment stays out of the HTTP request. Remove it before loading records.
-let incomingPair=location.hash.startsWith('#pair=')?location.hash.slice(6):'';
-if(incomingPair)history.replaceState(null,'',location.pathname+location.search);
-let qrTimer,qrGeneration=0;
-const pairLife=5*60*1000;
-function hideQR(){
- ++qrGeneration;clearTimeout(qrTimer);
- $('qrBox').hidden=true;$('pinText').textContent='';
- $('phoneQR').width=390;
-}
-function randomPin(){
- const nums=[];
- while(nums.length<12){
-  const v=crypto.getRandomValues(new Uint8Array(1))[0];if(v<250)nums.push(v%10);
- }
- return nums.join('');
-}
-async function derivePairKey(pin,salt){
- const password=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveKey']);
- return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt},password,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
-}
-async function makePair(config,pin){
- const nonce=crypto.getRandomValues(new Uint8Array(12));
- const secret=await derivePairKey(pin,nonce);
- const payload=new TextEncoder().encode(JSON.stringify([Date.now(),config.id,config.key]));
- const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv:nonce},secret,payload);
- return bytesToText([...nonce,...new Uint8Array(encrypted)]).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
-}
-async function readPair(token,pin){
- if(!/^\d{12}$/.test(pin)||!/^[-_A-Za-z0-9]{60,260}$/.test(token))throw Error('pin');
- const raw=textToBytes(token.replaceAll('-','+').replaceAll('_','/'));
- const nonce=raw.slice(0,12),secret=await derivePairKey(pin,nonce);
- const decrypted=await crypto.subtle.decrypt({name:'AES-GCM',iv:nonce},secret,raw.slice(12));
- const [stamp,id,key]=JSON.parse(new TextDecoder().decode(decrypted));
- if(!Number.isFinite(stamp)||Math.abs(Date.now()-stamp)>pairLife)throw Error('expired');
- return parseConnection({id,key});
-}
-async function showQR(){
- if(!connection)return;
- hideQR();const generation=qrGeneration;
- $('pairError').textContent='';$('scanPhone').disabled=true;
- try{
-  const pin=randomPin(),token=await makePair(connection,pin);
-  if(generation!==qrGeneration||!$('connection').open)return;
-  const url=location.origin+location.pathname+'?v=3#pair='+token;
-  drawQR(url);
-  $('pinText').textContent=pin.match(/.{4}/g).join(' ');
-  $('qrBox').hidden=false;$('exportPanel').hidden=true;$('manualPair').open=false;
-  qrTimer=setTimeout(()=>{hideQR();$('pairError').textContent='二维码已收起，请重新生成。'},pairLife);
- }catch{$('pairError').textContent='生成失败，可以展开下方的手动配对。'}
- finally{$('scanPhone').disabled=false}
-}
-function receiveQR(){
- if(!incomingPair)return;
- if(isConnected()){incomingPair='';toast('此浏览器已连接云端');return}
- $('pinInput').value='';$('pinError').textContent='';$('receive').showModal();
-}
-$('cancelPin').onclick=()=>$('receive').close();
-$('receive').onclose=()=>{incomingPair='';$('pinInput').value=''};
-$('pinForm').onsubmit=async e=>{
- e.preventDefault();
- const pin=$('pinInput').value.replace(/\s/g,'');
- const token=incomingPair;
- $('pinSubmit').disabled=true;$('pinError').textContent='正在核对…';
- try{
-  const candidate=await readPair(token,pin);
-  if(!incomingPair||token!==incomingPair)return;
-  await bindDevice(candidate);
-  if(isConnected())$('receive').close();
- }catch(err){
-  $('pinError').textContent=err.message==='expired'?'已超过 5 分钟，请在电脑上重新生成。':
-   err.name==='OperationError'||err.message==='pin'?'请核对电脑上显示的 12 位数字。':'暂时无法连接，请检查网络后重试。';
- }finally{$('pinSubmit').disabled=false}
-};
-$('scanPhone').onclick=showQR;
-$('phone').onclick=()=>{if(connectDialog()&&isConnected())showQR()};
-
-init().then(receiveQR);
+init();
 </script>
 </body>
 </html>
